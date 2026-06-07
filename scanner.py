@@ -51,9 +51,9 @@ def run_cdxgen(output_file):
 
 
 def run_osv_scanner(sbom_file, output_file):
-    print("+", OSV_SCANNER_CMD, "-L", str(sbom_file), "--format", "json", flush=True)
+    print("+", OSV_SCANNER_CMD, "--sbom", str(sbom_file), "--format", "json", flush=True)
     result = subprocess.run(
-        [OSV_SCANNER_CMD, "-L", str(sbom_file), "--format", "json"],
+        [OSV_SCANNER_CMD, "--sbom", str(sbom_file), "--format", "json"],
         text=True,
         capture_output=True,
     )
@@ -265,7 +265,7 @@ def insert_osv_result(cur, asset_id, osv_result):
 def main():
     RESULT_DIR.mkdir(exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
-    sbom_file = RESULT_DIR / f"cdxgen_{stamp}.json"
+    sbom_file = RESULT_DIR / f"cdxgen_{stamp}.cdx.json"
     osv_file = RESULT_DIR / f"osv_{stamp}.json"
 
     run_cdxgen(sbom_file)
