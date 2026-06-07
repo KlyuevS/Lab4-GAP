@@ -1,0 +1,99 @@
+collector_name: lab4
+
+metrics:
+  - metric_name: lab4_os_last_info
+    type: gauge
+    help: Last collected OS information.
+    key_labels:
+      - asset_uid
+      - hostname
+      - os_name
+      - os_version
+      - os_id
+      - os_version_id
+      - os_arch
+      - os_description
+    values:
+      - value
+    query: |
+      SELECT
+        asset_uid,
+        hostname,
+        os_name,
+        os_version,
+        os_id,
+        os_version_id,
+        os_arch,
+        os_description,
+        1 AS value
+      FROM latest_os_info;
+
+  - metric_name: lab4_installed_packages
+    type: gauge
+    help: Installed packages count from latest CdxGen scan.
+    key_labels:
+      - asset_uid
+      - hostname
+    values:
+      - packages_count
+    query: |
+      SELECT asset_uid, hostname, packages_count
+      FROM current_package_count;
+
+  - metric_name: lab4_cdxgen_last_scan_timestamp_seconds
+    type: gauge
+    help: Last CdxGen scan timestamp.
+    values:
+      - last_scan_timestamp
+    query: |
+      SELECT COALESCE(MAX(last_scan_timestamp), 0) AS last_scan_timestamp
+      FROM scan_heartbeat
+      WHERE scan_type = 'cdxgen';
+
+  - metric_name: lab4_osv_last_scan_timestamp_seconds
+    type: gauge
+    help: Last OSV scan timestamp.
+    values:
+      - last_scan_timestamp
+    query: |
+      SELECT COALESCE(MAX(last_scan_timestamp), 0) AS last_scan_timestamp
+      FROM scan_heartbeat
+      WHERE scan_type = 'osv';
+
+  - metric_name: lab4_vulnerabilities_by_severity
+    type: gauge
+    help: Current vulnerabilities count by severity.
+    key_labels:
+      - severity
+    values:
+      - vulnerabilities_count
+    query: |
+      SELECT severity, vulnerabilities_count
+      FROM vulnerability_count_by_severity;
+
+  - metric_name: lab4_current_vulnerability_info
+    type: gauge
+    help: Current vulnerability table for Grafana.
+    key_labels:
+      - asset_uid
+      - hostname
+      - package_name
+      - package_version
+      - ecosystem
+      - vulnerability_id
+      - severity
+      - summary
+    values:
+      - value
+    query: |
+      SELECT
+        asset_uid,
+        hostname,
+        package_name,
+        package_version,
+        ecosystem,
+        vulnerability_id,
+        severity,
+        LEFT(summary, 180) AS summary,
+        1 AS value
+      FROM current_vulnerabilities;

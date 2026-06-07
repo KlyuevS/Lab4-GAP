@@ -1,0 +1,54 @@
+groups:
+  - name: lab4-heartbeat
+    interval: 1m
+    rules:
+      - alert: Lab4CdxgenHeartbeatMissing
+        expr: absent(lab4_cdxgen_last_scan_timestamp_seconds) or (time() - lab4_cdxgen_last_scan_timestamp_seconds > 1800)
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: CdxGen scan data has not been received for more than 30 minutes.
+
+      - alert: Lab4OsvHeartbeatMissing
+        expr: absent(lab4_osv_last_scan_timestamp_seconds) or (time() - lab4_osv_last_scan_timestamp_seconds > 1800)
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: OSV scan data has not been received for more than 30 minutes.
+
+  - name: lab4-vulnerabilities
+    interval: 1m
+    rules:
+      - alert: Lab4CriticalVulnerabilitiesFound
+        expr: sum(lab4_vulnerabilities_by_severity{severity="CRITICAL"}) >= 1
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: At least one Critical vulnerability was found.
+
+      - alert: Lab4HighVulnerabilitiesFound
+        expr: sum(lab4_vulnerabilities_by_severity{severity="HIGH"}) >= 3
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: Three or more High vulnerabilities were found.
+
+      - alert: Lab4MediumVulnerabilitiesFound
+        expr: sum(lab4_vulnerabilities_by_severity{severity="MEDIUM"}) >= 5
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: Five or more Medium vulnerabilities were found.
+
+      - alert: Lab4LowOrUnknownVulnerabilitiesFound
+        expr: sum(lab4_vulnerabilities_by_severity{severity!~"CRITICAL|HIGH|MEDIUM"}) >= 10
+        for: 1m
+        labels:
+          severity: info
+        annotations:
+          summary: Ten or more vulnerabilities below Medium level were found.

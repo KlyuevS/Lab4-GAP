@@ -1,0 +1,67 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: lab4_postgres
+    environment:
+      POSTGRES_DB: lab4
+      POSTGRES_USER: lab4
+      POSTGRES_PASSWORD: lab4
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lab4 -d lab4"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  sql_exporter:
+    image: burningalchemist/sql_exporter:0.17
+    container_name: lab4_sql_exporter
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "9399:9399"
+    volumes:
+      - ./configs/sql_exporter/sql_exporter.yml:/etc/sql_exporter/sql_exporter.yml:ro
+      - ./configs/sql_exporter/lab4.collector.yml:/etc/sql_exporter/collectors/lab4.collector.yml:ro
+    command:
+      - -config.file=/etc/sql_exporter/sql_exporter.yml
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: lab4_prometheus
+    depends_on:
+      - sql_exporter
+    ports:
+      - "9090:9090"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./configs/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./configs/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    container_name: lab4_grafana
+    depends_on:
+      - prometheus
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./configs/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./configs/grafana/dashboards:/var/lib/grafana/dashboards:ro
+
+volumes:
+  postgres_data:
+  prometheus_data:
+  grafana_data:
