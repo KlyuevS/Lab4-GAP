@@ -6,18 +6,18 @@
 
 - Grafana в Docker для визуализации.
 - Prometheus в Docker для сбора метрик.
-- Node Exporter на Linux-хосте Ubuntu 22.04 LTS для метрик ОС.
+- Ubuntu 22.04 LTS в Docker как целевая система.
+- Node Exporter внутри контейнера Ubuntu 22.04 LTS для метрик целевой ОС.
 
 Команды развёртывания:
 
 ```bash
 docker compose up -d
-sudo bash scripts/install_node_exporter.sh
 ```
 
-Prometheus собирает метрики Node Exporter с `host.docker.internal:9100`, а Grafana получает данные из Prometheus. Dashboard автоматически добавляется через provisioning.
+Prometheus собирает метрики Node Exporter с `ubuntu_target:9100`, а Grafana получает данные из Prometheus. Dashboard автоматически добавляется через provisioning.
 
-Сложность: Node Exporter по заданию нельзя разворачивать в Docker. Решение: он устанавливается как systemd-сервис на Linux-хост Ubuntu 22.04, а Prometheus из Docker обращается к хосту через `host.docker.internal`.
+Сложность: текущая WSL отличается от Ubuntu 22.04. Решение: целевой ассет вынесен в отдельный контейнер `ubuntu_target` на базе `ubuntu:22.04`, всё ПО для сканирования и Node Exporter устанавливается внутри этого контейнера.
 
 Скриншоты для отчёта:
 
@@ -30,7 +30,7 @@ Prometheus собирает метрики Node Exporter с `host.docker.interna
 Для инвентаризации ОС используется CdxGen:
 
 ```bash
-cdxgen -t os -o results/cdxgen_<time>.json --spec-version 1.5
+cdxgen -t os -o results/cdxgen_<time>.cdx.json --spec-version 1.5
 ```
 
 Скрипт `scanner.py` парсит CycloneDX SBOM и записывает данные в Postgres. БД хранит:
@@ -47,18 +47,16 @@ SQL Exporter читает представления `latest_os_info` и `curren
 - `lab4_installed_packages`;
 - `lab4_cdxgen_last_scan_timestamp_seconds`.
 
-Сканирование запускается каждые 5 минут:
+Сканирование запускается внутри контейнера `ubuntu_target` каждые 5 минут.
 
-```bash
-sudo bash scripts/install_scanner_timer.sh
-```
+В текущем прогоне получено: Ubuntu 22.04.5 LTS, `amd64`, 301 компонент в CycloneDX SBOM.
 
 ## Задача 3
 
 Для поиска уязвимостей используется `osv-scanner` по CycloneDX SBOM:
 
 ```bash
-osv-scanner -L results/cdxgen_<time>.json --format json
+osv-scanner --sbom results/cdxgen_<time>.cdx.json --format json
 ```
 
 Результаты записываются в таблицы `vulnerabilities` и `package_vulnerabilities`. БД отражает:
@@ -78,6 +76,8 @@ SQL Exporter отдаёт метрики:
 
 - таблица актуальных уязвимостей на ассете;
 - временной график количества уязвимостей по уровню критичности.
+
+В текущем прогоне OSV найдено 14 уязвимостей: 4 High, 4 Moderate, 1 Low и 5 Unknown.
 
 ## Задача 4
 

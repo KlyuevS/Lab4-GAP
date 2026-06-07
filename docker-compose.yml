@@ -31,15 +31,31 @@ services:
     command:
       - -config.file=/etc/sql_exporter/sql_exporter.yml
 
+  ubuntu_target:
+    build:
+      context: .
+      dockerfile: Dockerfile.ubuntu2204
+    container_name: lab4_ubuntu_target
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_DSN: postgresql://lab4:lab4@postgres:5432/lab4
+      ASSET_UID: ubuntu-22.04-lab4
+      SCAN_INTERVAL_SECONDS: "300"
+    ports:
+      - "9100:9100"
+    volumes:
+      - ./results:/lab4/results
+
   prometheus:
     image: prom/prometheus:v2.54.1
     container_name: lab4_prometheus
     depends_on:
       - sql_exporter
+      - ubuntu_target
     ports:
       - "9090:9090"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     volumes:
       - ./configs/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./configs/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro

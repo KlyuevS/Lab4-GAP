@@ -26,6 +26,8 @@ def read_os_release():
 
 
 def asset_uid():
+    if os.getenv("ASSET_UID"):
+        return os.getenv("ASSET_UID")
     for path in ["/etc/machine-id", "/var/lib/dbus/machine-id"]:
         file_path = Path(path)
         if file_path.exists():

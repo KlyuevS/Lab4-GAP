@@ -1,0 +1,42 @@
+FROM ghcr.io/cyclonedx/cdxgen:latest AS cdxgen
+
+FROM ubuntu:22.04
+
+ARG NODE_EXPORTER_VERSION=1.8.2
+ARG OSV_SCANNER_VERSION=v2.3.8
+
+ENV PATH="/opt/bin:${PATH}"
+ENV NODE_PATH="/opt/cdxgen/node_modules"
+ENV RESULT_DIR=/lab4/results
+
+COPY --from=cdxgen /opt/bin /opt/bin
+COPY --from=cdxgen /opt/cdxgen /opt/cdxgen
+COPY --from=cdxgen /opt/.nvm/versions/node/v24.15.0/bin/node /opt/bin/node
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        curl \
+        libstdc++6 \
+        python3 \
+        python3-pip \
+        tar \
+    && chmod +x /opt/bin/* \
+    && curl -L --fail -o /tmp/node_exporter.tar.gz \
+        "https://github.com/prometheus/node_exporter/releases/download/v${NODE_EXPORTER_VERSION}/node_exporter-${NODE_EXPORTER_VERSION}.linux-amd64.tar.gz" \
+    && tar -xzf /tmp/node_exporter.tar.gz -C /tmp \
+    && install -m 0755 "/tmp/node_exporter-${NODE_EXPORTER_VERSION}.linux-amd64/node_exporter" /usr/local/bin/node_exporter \
+    && curl -L --fail -o /usr/local/bin/osv-scanner \
+        "https://github.com/google/osv-scanner/releases/download/${OSV_SCANNER_VERSION}/osv-scanner_linux_amd64" \
+    && chmod +x /usr/local/bin/osv-scanner \
+    && python3 -m pip install --no-cache-dir "psycopg[binary]>=3.2" \
+    && rm -rf /var/lib/apt/lists/* /tmp/*
+
+WORKDIR /lab4
+
+COPY scanner.py /lab4/scanner.py
+COPY scripts/target_entrypoint.sh /lab4/target_entrypoint.sh
+
+RUN chmod +x /lab4/target_entrypoint.sh
+
+CMD ["/lab4/target_entrypoint.sh"]

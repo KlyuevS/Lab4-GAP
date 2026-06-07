@@ -13,44 +13,16 @@
 
 ## Запуск
 
-Работу нужно запускать на Ubuntu 22.04 LTS. Если текущая WSL отличается от 22.04,
-Node Exporter и `scanner.py` нужно выполнять на отдельной Ubuntu 22.04 VM/WSL,
-иначе в БД и отчёте будет записана другая ОС.
+Целевой Linux-дистрибутив поднимается отдельным Docker-контейнером `ubuntu_target`
+на базе Ubuntu 22.04 LTS. В нём установлены Node Exporter, CdxGen, osv-scanner
+и скрипт периодического сканирования.
 
 ```bash
 cd /home/sergey/lab4
 docker compose up -d
 ```
 
-Node Exporter должен быть установлен на Linux-дистрибутиве, а не в Docker:
-
-```bash
-sudo bash scripts/install_node_exporter.sh
-```
-
-Инструменты для сканирования:
-
-```bash
-bash scripts/install_tools.sh
-```
-
-Один ручной прогон:
-
-```bash
-python3 scanner.py
-```
-
-Периодический запуск раз в 5 минут:
-
-```bash
-bash scripts/run_scans_loop.sh
-```
-
-Вариант через systemd timer:
-
-```bash
-sudo bash scripts/install_scanner_timer.sh
-```
+Сканирование CdxGen и OSV запускается внутри `ubuntu_target` каждые 5 минут.
 
 Адреса:
 
