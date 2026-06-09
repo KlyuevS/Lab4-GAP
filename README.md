@@ -41,4 +41,4 @@ Dashboard в Grafana: `Lab4 / Lab4 Vulnerability Monitoring`.
 - Нет данных OSV больше 30 минут.
 - Есть 1 Critical, 3 High, 5 Medium или 10 уязвимостей ниже Medium.
 
-Prometheus проверяет правила каждую минуту.
+
